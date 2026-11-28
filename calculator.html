@@ -1,0 +1,285 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modern Calculator</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #17152d, #45316f);
+    padding: 20px;
+}
+
+.calculator {
+    width: 340px;
+    background: #201d32;
+    padding: 25px;
+    border-radius: 25px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+}
+
+.heading {
+    color: white;
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 23px;
+}
+
+.display {
+    width: 100%;
+    height: 85px;
+    background: #11101c;
+    border: none;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    padding: 15px;
+    color: white;
+    font-size: 32px;
+    text-align: right;
+    outline: none;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+button {
+    height: 60px;
+    border: none;
+    border-radius: 12px;
+    background: #343047;
+    color: white;
+    font-size: 21px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #514a70;
+    transform: scale(1.04);
+}
+
+.operator {
+    background: #7252bd;
+}
+
+.operator:hover {
+    background: #8c6bd6;
+}
+
+.clear {
+    background: #e05269;
+}
+
+.clear:hover {
+    background: #f06b80;
+}
+
+.equal {
+    background: #20a779;
+    grid-row: span 2;
+    height: 132px;
+}
+
+.equal:hover {
+    background: #2cc994;
+}
+
+.zero {
+    grid-column: span 2;
+}
+
+.footer {
+    text-align: center;
+    color: #aaa5bb;
+    font-size: 12px;
+    margin-top: 20px;
+}
+
+@media(max-width: 380px) {
+    .calculator {
+        width: 100%;
+        padding: 18px;
+    }
+
+    button {
+        height: 55px;
+    }
+
+    .equal {
+        height: 122px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="calculator">
+
+    <h2 class="heading">My Calculator</h2>
+
+    <input type="text" id="display"
+           class="display" value="0"
+           readonly aria-label="Calculator display">
+
+    <div class="buttons">
+
+        <button class="clear" onclick="clearDisplay()">AC</button>
+        <button onclick="deleteNumber()">DEL</button>
+        <button onclick="append('%')">%</button>
+        <button class="operator" onclick="append('/')">÷</button>
+
+        <button onclick="append('7')">7</button>
+        <button onclick="append('8')">8</button>
+        <button onclick="append('9')">9</button>
+        <button class="operator" onclick="append('*')">×</button>
+
+        <button onclick="append('4')">4</button>
+        <button onclick="append('5')">5</button>
+        <button onclick="append('6')">6</button>
+        <button class="operator" onclick="append('-')">−</button>
+
+        <button onclick="append('1')">1</button>
+        <button onclick="append('2')">2</button>
+        <button onclick="append('3')">3</button>
+        <button class="operator" onclick="append('+')">+</button>
+
+        <button class="zero" onclick="append('0')">0</button>
+        <button onclick="append('.')">.</button>
+        <button class="equal" onclick="calculate()">=</button>
+
+    </div>
+
+    <p class="footer">Designed using HTML, CSS & JavaScript</p>
+
+</div>
+
+<script>
+const display = document.getElementById("display");
+
+let expression = "";
+let finished = false;
+
+// Add number or operator
+function append(value) {
+
+    if (display.value === "Error") {
+        expression = "";
+    }
+
+    if (finished && /[0-9.]/.test(value)) {
+        expression = "";
+    }
+
+    finished = false;
+
+    if (/[+\-*/]/.test(value)) {
+        if (expression === "" && value !== "-") return;
+
+        if (/[+\-*/]$/.test(expression)) {
+            expression = expression.slice(0, -1);
+        }
+    }
+
+    if (value === ".") {
+        const currentNumber = expression.split(/[+\-*/]/).pop();
+        if (currentNumber.includes(".")) return;
+    }
+
+    expression += value;
+    display.value = expression;
+}
+
+// Clear calculator
+function clearDisplay() {
+    expression = "";
+    display.value = "0";
+    finished = false;
+}
+
+// Delete last character
+function deleteNumber() {
+    if (display.value === "Error" || finished) {
+        clearDisplay();
+        return;
+    }
+
+    expression = expression.slice(0, -1);
+    display.value = expression || "0";
+}
+
+// Calculate result
+function calculate() {
+
+    if (!expression) return;
+
+    try {
+        // Allow only calculator characters
+        if (!/^[0-9+\-*/%.()\s]+$/.test(expression)) {
+            throw new Error("Invalid input");
+        }
+
+        // Convert percentage values into decimal values
+        const safeExpression = expression.replace(
+            /(\d+(?:\.\d+)?)%/g,
+            "($1/100)"
+        );
+
+        const result = Function(
+            '"use strict"; return (' + safeExpression + ')'
+        )();
+
+        if (!Number.isFinite(result)) {
+            throw new Error("Invalid calculation");
+        }
+
+        display.value = Number(result.toPrecision(12)).toString();
+        expression = display.value;
+        finished = true;
+
+    } catch (error) {
+        display.value = "Error";
+        expression = "";
+        finished = true;
+    }
+}
+
+// Keyboard support
+document.addEventListener("keydown", function(event) {
+
+    if (/^[0-9.+\-*/%]$/.test(event.key)) {
+        append(event.key);
+    }
+
+    else if (event.key === "Enter" || event.key === "=") {
+        calculate();
+    }
+
+    else if (event.key === "Backspace") {
+        deleteNumber();
+    }
+
+    else if (event.key === "Escape") {
+        clearDisplay();
+    }
+});
+</script>
+
+</body>
+</html>
